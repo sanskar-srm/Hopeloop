@@ -1,31 +1,159 @@
-import { StyleSheet } from 'react-native';
+import React, { useState, useEffect } from 'react';
+import { View, Text, ScrollView, TouchableOpacity, Pressable, Alert } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import * as Location from 'expo-location';
+import * as Haptics from 'expo-haptics';
+import Animated, { useSharedValue, useAnimatedStyle, withRepeat, withTiming, withSequence } from 'react-native-reanimated';
+import { Map, ShieldAlert, Radio, Navigation, AlertTriangle } from 'lucide-react-native';
 
-import EditScreenInfo from '@/components/EditScreenInfo';
-import { Text, View } from '@/components/Themed';
+export default function Home() {
+  const [location, setLocation] = useState<Location.LocationObject | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [isSearching, setIsSearching] = useState(true);
 
-export default function TabOneScreen() {
+  // Animation values
+  const pulse = useSharedValue(1);
+  const sosScale = useSharedValue(1);
+
+  useEffect(() => {
+    // 1. Initialize Location
+    (async () => {
+      let { status } = await Location.requestForegroundPermissionsAsync();
+      if (status !== 'granted') {
+        setErrorMsg('Permission to access location was denied');
+        return;
+      }
+      let loc = await Location.getCurrentPositionAsync({});
+      setLocation(loc);
+    })();
+
+    // 2. Start "Searching" pulse animation
+    pulse.value = withRepeat(withTiming(1.2, { duration: 1000 }), -1, true);
+    
+    // Simulate finding mesh peers after 5 seconds
+    const timer = setTimeout(() => setIsSearching(false), 5000);
+    return () => clearTimeout(timer);
+  }, []);
+
+  // SOS Logic with Haptics
+  const handleSOS = () => {
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+    Alert.alert("EMERGENCY BROADCAST", "Your SOS signal and GPS coordinates have been broadcasted to all nearby mesh nodes.");
+  };
+
+  const onPressIn = () => {
+    sosScale.value = withTiming(0.9);
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
+  };
+
+  const onPressOut = () => {
+    sosScale.value = withTiming(1);
+  };
+
+  const animatedIndicatorStyle = useAnimatedStyle(() => ({
+    opacity: pulse.value,
+    transform: [{ scale: pulse.value }],
+  }));
+
+  const animatedSosStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: sosScale.value }],
+  }));
+
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Tab One</Text>
-      <View style={styles.separator} lightColor="#eee" darkColor="rgba(255,255,255,0.1)" />
-      <EditScreenInfo path="app/(tabs)/index.tsx" />
-    </View>
+    <SafeAreaView className="flex-1 bg-[#0a0505]">
+      <ScrollView className="px-6 pt-4" showsVerticalScrollIndicator={false}>
+        
+        {/* Mesh Status Header */}
+        <View className="flex-row justify-between items-center mb-6">
+          <View className="flex-row items-center">
+            <Animated.View 
+              style={animatedIndicatorStyle}
+              className={`w-2 h-2 rounded-full mr-2 ${isSearching ? 'bg-red-600' : 'bg-green-500'}`} 
+            />
+            <Text className={`${isSearching ? 'text-red-600' : 'text-green-500'} font-bold tracking-widest text-[10px]`}>
+              {isSearching ? 'MESH SEARCHING' : 'MESH CONNECTED (3 PEERS)'}
+            </Text>
+          </View>
+          <View className="bg-[#241a1a] px-4 py-2 rounded-full border border-[#3d2b2b]">
+            <Text className="text-gray-300 text-[10px] font-bold uppercase">
+              {isSearching ? 'Scanning...' : 'Secure'}
+            </Text>
+          </View>
+        </View>
+
+        {/* Current Location Card */}
+        <View className="bg-[#1a0a0a] border border-[#3d1414] rounded-3xl p-5 mb-4 flex-row items-center">
+          <View className="bg-[#2d1212] p-3 rounded-2xl mr-4">
+            <Navigation size={24} color="#ef4444" />
+          </View>
+          <View className="flex-1">
+            <Text className="text-red-900 font-bold text-[10px] tracking-widest uppercase mb-1">GPS Coordinates</Text>
+            <Text className="text-white font-mono text-base">
+              {location ? `${location.coords.latitude.toFixed(4)}° N, ${location.coords.longitude.toFixed(4)}° W` : 'Acquiring...'}
+            </Text>
+          </View>
+          <View className="items-end">
+            <Text className="text-red-900 font-bold text-[10px] tracking-widest uppercase">Accuracy</Text>
+            <Text className="text-green-500 font-bold">±{location?.coords.accuracy?.toFixed(0) || '--'}m</Text>
+          </View>
+        </View>
+
+        {/* Active Alert Card */}
+        <View className="bg-[#2b1606] border border-[#b45309]/30 rounded-3xl p-5 mb-6 shadow-sm shadow-orange-900">
+          <View className="flex-row justify-between mb-2">
+             <View className="flex-row items-center">
+                <AlertTriangle size={18} color="#f59e0b" />
+                <Text className="text-[#f59e0b] font-bold text-xs ml-2 tracking-widest uppercase">Active Alert</Text>
+             </View>
+             <Text className="text-[#f59e0b]/60 text-[10px]">Just now</Text>
+          </View>
+          <Text className="text-white font-semibold text-sm leading-5">
+            Offline Protocol Active: Internet signal lost. Mesh communication is now your primary data link.
+          </Text>
+        </View>
+
+        {/* Action Grid */}
+        <View className="flex-row justify-between mb-4">
+          <TouchableOpacity 
+            onPress={() => Alert.alert("Offline Maps", "Loading cached sector data...")}
+            className="bg-[#1c1c1c] border border-white/5 w-[48%] py-8 rounded-3xl items-center justify-center active:bg-slate-800"
+          >
+            <Map size={32} color="#ef4444" className="mb-3" />
+            <Text className="text-white font-bold text-[10px] tracking-widest uppercase">Offline Maps</Text>
+          </TouchableOpacity>
+          
+          <TouchableOpacity className="bg-[#1c1c1c] border border-white/5 w-[48%] py-8 rounded-3xl items-center justify-center active:bg-slate-800">
+            <ShieldAlert size={32} color="#ef4444" className="mb-3" />
+            <Text className="text-white font-bold text-[10px] tracking-widest uppercase">Safety Tips</Text>
+          </TouchableOpacity>
+        </View>
+
+        {/* Broadcast Button */}
+        <TouchableOpacity 
+          onPress={() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)}
+          className="bg-[#1c1c1c] border border-white/5 w-full py-6 rounded-3xl flex-row items-center justify-center mb-10 active:bg-slate-800"
+        >
+          <Radio size={24} color="#ef4444" className="mr-3" />
+          <Text className="text-white font-bold text-[10px] tracking-widest uppercase">Broadcast to Mesh</Text>
+        </TouchableOpacity>
+
+        {/* SOS Central Button */}
+        <View className="items-center justify-center mb-16 mt-5">
+            <Animated.View style={animatedIndicatorStyle} className="absolute w-52 h-52 rounded-full border border-red-900/30" />
+            <Pressable 
+                onPressIn={onPressIn}
+                onPressOut={onPressOut}
+                onLongPress={handleSOS}
+                delayLongPress={2000}
+            >
+                <Animated.View style={animatedSosStyle} className="w-40 h-40 bg-red-700 rounded-full items-center justify-center border-4 border-red-500 shadow-2xl shadow-red-600/50">
+                    <Text className="text-white text-4xl font-black tracking-tighter">SOS</Text>
+                    <Text className="text-red-200 text-[8px] font-bold tracking-[2px] mt-1">HOLD 2S TO ACTIVATE</Text>
+                </Animated.View>
+            </Pressable>
+        </View>
+
+      </ScrollView>
+    </SafeAreaView>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  title: {
-    fontSize: 20,
-    fontWeight: 'bold',
-  },
-  separator: {
-    marginVertical: 30,
-    height: 1,
-    width: '80%',
-  },
-});
