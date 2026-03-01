@@ -1,5 +1,5 @@
 import { Tabs } from 'expo-router';
-import { Home, Calendar, Map, User, Bed, Hotel, Radar, MessagesSquare } from 'lucide-react-native';
+import { Home, Calendar, Map, User, Bed, Hotel, Radar, SendToBack } from 'lucide-react-native';
 import { Platform } from 'react-native';
 
 export default function TabLayout() {
@@ -35,8 +35,8 @@ export default function TabLayout() {
       <Tabs.Screen
         name="chat"
         options={{
-          title: 'Mesh Chat',
-          tabBarIcon: ({ color }) => <MessagesSquare size={24} color={color} />,
+          title: 'Flash Chat',
+          tabBarIcon: ({ color }) => <SendToBack size={24} color={color} />,
         }}
       />
       <Tabs.Screen
