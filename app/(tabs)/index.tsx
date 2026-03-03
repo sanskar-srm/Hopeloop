@@ -1,10 +1,10 @@
-import React, { useState, useEffect } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, Pressable, Alert } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import * as Location from 'expo-location';
 import * as Haptics from 'expo-haptics';
-import Animated, { useSharedValue, useAnimatedStyle, withRepeat, withTiming, withSequence } from 'react-native-reanimated';
-import { Map, ShieldAlert, Radio, Navigation, AlertTriangle } from 'lucide-react-native';
+import * as Location from 'expo-location';
+import { AlertTriangle, Map, Navigation, Radio, ShieldAlert } from 'lucide-react-native';
+import { useEffect, useState } from 'react';
+import { Alert, Pressable, ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 export default function Home() {
   const [location, setLocation] = useState<Location.LocationObject | null>(null);
@@ -18,13 +18,18 @@ export default function Home() {
   useEffect(() => {
     // 1. Initialize Location
     (async () => {
-      let { status } = await Location.requestForegroundPermissionsAsync();
-      if (status !== 'granted') {
-        setErrorMsg('Permission to access location was denied');
-        return;
+      try {
+        let { status } = await Location.requestForegroundPermissionsAsync();
+        if (status !== 'granted') {
+          setErrorMsg('Permission to access location was denied');
+          return;
+        }
+        const loc = await Location.getCurrentPositionAsync({});
+        setLocation(loc);
+      } catch (e) {
+        console.warn('Location init failed', e);
+        setErrorMsg('Current location is unavailable. Make sure that location services are enabled');
       }
-      let loc = await Location.getCurrentPositionAsync({});
-      setLocation(loc);
     })();
 
     // 2. Start "Searching" pulse animation

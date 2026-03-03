@@ -75,7 +75,12 @@ export const useP2P = (deviceName: string) => {
     });
 
     const wifiPeersSub = P2PManager.onWifiPeersDiscovered((newPeers) => {
-      setPeers(newPeers);
+      setPeers((prev) => {
+        const map = new Map();
+        prev.forEach(p => map.set(p.id, p));
+        newPeers.forEach(p => map.set(p.id, p));
+        return Array.from(map.values());
+      });
       if (newPeers.length > 0 && state !== 'CONNECTED' && state !== 'CONNECTING') {
         setState('DISCOVERED');
       }
@@ -91,7 +96,15 @@ export const useP2P = (deviceName: string) => {
     });
 
     const msgSub = P2PManager.onMessageReceived((payload) => {
-      setMessages((prev) => [...prev, { message: payload.message, timestamp: Date.now() }]);
+      setMessages((prev) => [
+        ...prev,
+        {
+          message: payload.message,
+          sender: 'Peer',
+          timestamp: Date.now(),
+          status: 'RECEIVED'
+        }
+      ]);
     });
 
     const adStartSub = P2PManager.onAdvertisingStarted(() => setIsAdvertising(true));
@@ -104,6 +117,12 @@ export const useP2P = (deviceName: string) => {
       }
     });
 
+    const discStateSub = P2PManager.onDiscoveryStateChanged((started) => {
+      if (!started && state === 'SCANNING') {
+        setState('IDLE');
+      }
+    });
+
     return () => {
       bleSub.remove();
       wifiPeersSub.remove();
@@ -112,11 +131,12 @@ export const useP2P = (deviceName: string) => {
       adStartSub.remove();
       adStopSub.remove();
       adFailSub.remove();
+      discStateSub.remove();
     };
   }, [state]);
 
   const startDiscovery = useCallback(async () => {
-    if (state === 'SCANNING') return;
+    if (state === 'SCANNING' || state === 'DISCOVERED') return;
 
     const hasPermission = await requestPermissions();
     if (!hasPermission) {
@@ -170,8 +190,31 @@ export const useP2P = (deviceName: string) => {
   }, []);
 
   const sendMessage = useCallback((msg: string) => {
-    P2PManager.sendMessage(msg);
-  }, []);
+    try {
+      P2PManager.sendMessage(msg);
+      setMessages((prev) => [
+        ...prev,
+        {
+          message: msg,
+          sender: deviceName,
+          timestamp: Date.now(),
+          status: 'SENT'
+        }
+      ]);
+    } catch (err) {
+      console.error('Error sending message:', err);
+      setMessages((prev) => [
+        ...prev,
+        {
+          message: msg,
+          sender: deviceName,
+          timestamp: Date.now(),
+          status: 'FAILED'
+        }
+      ]);
+      Alert.alert('Delivery Failed', 'Message could not be transmitted to the peer.');
+    }
+  }, [deviceName]);
 
   const disconnect = useCallback(() => {
     P2PManager.disconnect();

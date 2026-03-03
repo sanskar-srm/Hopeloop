@@ -7,13 +7,13 @@ const p2pEventEmitter: { addListener: (...args: any[]) => { remove: () => void }
   P2PModule && typeof P2PModule === 'object'
     ? new NativeEventEmitter(P2PModule as any)
     : ({
-        addListener: () => ({ remove: () => {} }),
-      } as any);
+      addListener: () => ({ remove: () => { } }),
+    } as any);
 
 class P2PManager {
   async checkBluetoothState(): Promise<'ENABLED' | 'DISABLED' | 'UNSUPPORTED'> {
     if (Platform.OS !== 'android') return 'UNSUPPORTED';
-    
+
     // Check if the native module and method exist (requires native rebuild)
     if (!P2PModule || typeof P2PModule.checkBluetoothState !== 'function') {
       console.warn('Native method checkBluetoothState not found. Please rebuild your native app.');
@@ -116,6 +116,10 @@ class P2PManager {
 
   onAdvertisingStopped(callback: () => void) {
     return p2pEventEmitter.addListener('onAdvertisingStopped', callback);
+  }
+
+  onDiscoveryStateChanged(callback: (started: boolean) => void) {
+    return p2pEventEmitter.addListener('onDiscoveryStateChanged', callback);
   }
 }
 

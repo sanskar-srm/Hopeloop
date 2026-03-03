@@ -20,5 +20,7 @@ export interface ConnectionInfo {
 
 export interface P2PMessage {
   message: string;
+  sender: string;
   timestamp: number;
+  status?: 'SENT' | 'FAILED' | 'RECEIVED';
 }
