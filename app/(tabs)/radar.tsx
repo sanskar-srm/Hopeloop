@@ -74,6 +74,13 @@ function IncomingAlertCard({
     ]).start(onDismiss);
   };
 
+  const showAlert = () => {
+    Alert.alert(
+      "Notice",
+      "Make sure your WiFi and Bluetooth are turned on for wireless communication to work."
+    );
+  };
+
   return (
     <RNAnimated.View
       style={{ transform: [{ translateY: slideY }], opacity, position: 'absolute', top: 0, left: 0, right: 0, zIndex: 999 }}
@@ -173,6 +180,7 @@ function ChatModal({
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.85)' }}
       >
+
         <View
           style={{
             backgroundColor: '#0d0d0d',
@@ -483,10 +491,10 @@ export default function RadarScreen() {
           </View>
         </View>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-          <Text style={{ color: '#64748b', fontSize: 10, fontWeight: '700', letterSpacing: 3, textTransform: 'uppercase' }}>Device: {deviceName}</Text>
-          <Text style={{ color: isAdvertising ? '#22c55e' : '#475569', fontSize: 10, fontWeight: '700', letterSpacing: 3, textTransform: 'uppercase' }}>
+          <Text style={{ color: '#64748b', fontSize: 10, fontWeight: '700', letterSpacing: 3, textTransform: 'uppercase' }}>Device ID: {deviceName}</Text>
+          {/* <Text style={{ color: isAdvertising ? '#22c55e' : '#475569', fontSize: 10, fontWeight: '700', letterSpacing: 3, textTransform: 'uppercase' }}>
             Visibility: {isAdvertising ? 'VISIBLE' : 'HIDDEN'}
-          </Text>
+          </Text> */}
         </View>
       </View>
 
@@ -509,7 +517,7 @@ export default function RadarScreen() {
             </TouchableOpacity>
           )}
         </View>
-        <View style={{ flex: 1 }}>
+        {/* <View style={{ flex: 1 }}>
           {!isAdvertising ? (
             <TouchableOpacity
               style={{ backgroundColor: '#14532d', borderWidth: 1, borderColor: '#16a34a', padding: 18, borderRadius: 14, alignItems: 'center' }}
@@ -525,7 +533,32 @@ export default function RadarScreen() {
               <Text style={{ color: 'white', fontWeight: '800', fontSize: 11, letterSpacing: 1 }}>Hide Me</Text>
             </TouchableOpacity>
           )}
+        </View> */}
+
+        <View style={{ flex: 1 }}>
+          <TouchableOpacity
+            style={{
+              backgroundColor: '#14532d',
+              borderWidth: 1,
+              borderColor: '#16a34a',
+              padding: 18,
+              borderRadius: 14,
+              alignItems: 'center'
+            }}
+            onPress={() =>
+              Alert.alert(
+                "Notice",
+                "TURN ON YOUR BLUETOOTH AND WIFI TO MAKE YOURSELF VISIBLE"
+              )
+            }
+          >
+            <Text style={{ color: 'white', fontWeight: '800', fontSize: 11, letterSpacing: 1 }}>
+              Make me Visible
+            </Text>
+          </TouchableOpacity>
         </View>
+
+
       </View>
 
       {/* RADAR */}

@@ -8,6 +8,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 export default function Home() {
   const [location, setLocation] = useState<Location.LocationObject | null>(null);
+  const [locationName, setLocationName] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isSearching, setIsSearching] = useState(true);
 
@@ -26,6 +27,22 @@ export default function Home() {
         }
         const loc = await Location.getCurrentPositionAsync({});
         setLocation(loc);
+
+        // Reverse Geocode to get address
+        const reverseGeocode = await Location.reverseGeocodeAsync({
+          latitude: loc.coords.latitude,
+          longitude: loc.coords.longitude,
+        });
+
+        if (reverseGeocode.length > 0) {
+          const address = reverseGeocode[0];
+          const displayAddress = [
+            address.name,
+            address.city,
+            address.region
+          ].filter(Boolean).join(', ');
+          setLocationName(displayAddress);
+        }
       } catch (e) {
         console.warn('Location init failed', e);
         setErrorMsg('Current location is unavailable. Make sure that location services are enabled');
@@ -71,13 +88,7 @@ export default function Home() {
         {/* Mesh Status Header */}
         <View className="flex-row justify-between items-center mb-6">
           <View className="flex-row items-center">
-            <Animated.View 
-              style={animatedIndicatorStyle}
-              className={`w-2 h-2 rounded-full mr-2 ${isSearching ? 'bg-red-600' : 'bg-green-500'}`} 
-            />
-            <Text className={`${isSearching ? 'text-red-600' : 'text-green-500'} font-bold tracking-widest text-[10px]`}>
-              {isSearching ? 'MESH SEARCHING' : 'MESH CONNECTED (3 PEERS)'}
-            </Text>
+            <Text className='text-white font-bold text-2xl'>Dashboard</Text>
           </View>
           <View className="bg-[#241a1a] px-4 py-2 rounded-full border border-[#3d2b2b]">
             <Text className="text-gray-300 text-[10px] font-bold uppercase">
@@ -93,13 +104,18 @@ export default function Home() {
           </View>
           <View className="flex-1">
             <Text className="text-red-900 font-bold text-[10px] tracking-widest uppercase mb-1">GPS Coordinates</Text>
-            <Text className="text-white font-mono text-base">
+            {locationName && (
+              <Text className="text-gray-300 font-bold text-lg mb-1" numberOfLines={1}>
+                {locationName}
+              </Text>
+            )}
+            <Text className="text-gray-300 font-mono text-sm">
               {location ? `${location.coords.latitude.toFixed(4)}° N, ${location.coords.longitude.toFixed(4)}° W` : 'Acquiring...'}
             </Text>
           </View>
           <View className="items-end">
             <Text className="text-red-900 font-bold text-[10px] tracking-widest uppercase">Accuracy</Text>
-            <Text className="text-green-500 font-bold">±{location?.coords.accuracy?.toFixed(0) || '--'}m</Text>
+            <Text className="text-green-500 font-bold">±{location?.coords.accuracy?.toFixed(1) || '--'}m</Text>
           </View>
         </View>
 
@@ -113,7 +129,7 @@ export default function Home() {
              <Text className="text-[#f59e0b]/60 text-[10px]">Just now</Text>
           </View>
           <Text className="text-white font-semibold text-sm leading-5">
-            Offline Protocol Active: Internet signal lost. Mesh communication is now your primary data link.
+            Offline Protocol Active: Internet signal lost. Hopeloop is now your primary communication link.
           </Text>
         </View>
 
