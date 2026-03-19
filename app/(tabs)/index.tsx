@@ -1,8 +1,8 @@
 import * as Haptics from 'expo-haptics';
 import * as Location from 'expo-location';
-import { AlertTriangle, Map, Navigation, Radio, ShieldAlert } from 'lucide-react-native';
+import { AlertTriangle, Map, Navigation, Radio, ShieldAlert, LocateFixed } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
-import { Alert, Pressable, ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import { Alert, Pressable, ScrollView, Text, TouchableOpacity, View, ActivityIndicator } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -11,6 +11,7 @@ export default function Home() {
   const [locationName, setLocationName] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isSearching, setIsSearching] = useState(true);
+  const [isFetchingAccurate, setIsFetchingAccurate] = useState(false);
 
   // Animation values
   const pulse = useSharedValue(1);
@@ -25,7 +26,15 @@ export default function Home() {
           setErrorMsg('Permission to access location was denied');
           return;
         }
-        const loc = await Location.getCurrentPositionAsync({});
+        // Try to get the last known position first to prevent hanging
+        let loc = await Location.getLastKnownPositionAsync({});
+        
+        if (!loc) {
+          // Fallback to active fetch with Balanced accuracy if no cached location
+          loc = await Location.getCurrentPositionAsync({
+            accuracy: Location.Accuracy.Balanced,
+          });
+        }
         setLocation(loc);
 
         // Reverse Geocode to get address
@@ -56,6 +65,36 @@ export default function Home() {
     const timer = setTimeout(() => setIsSearching(false), 5000);
     return () => clearTimeout(timer);
   }, []);
+
+  const fetchAccurateLocation = async () => {
+    setIsFetchingAccurate(true);
+    try {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+      const loc = await Location.getCurrentPositionAsync({
+        accuracy: Location.Accuracy.Highest,
+      });
+      setLocation(loc);
+
+      const reverseGeocode = await Location.reverseGeocodeAsync({
+        latitude: loc.coords.latitude,
+        longitude: loc.coords.longitude,
+      });
+
+      if (reverseGeocode.length > 0) {
+        const address = reverseGeocode[0];
+        const displayAddress = [
+          address.name,
+          address.city,
+          address.region
+        ].filter(Boolean).join(', ');
+        setLocationName(displayAddress);
+      }
+    } catch (e) {
+      Alert.alert("Location Error", "Could not fetch high accuracy location.");
+    } finally {
+      setIsFetchingAccurate(false);
+    }
+  };
 
   // SOS Logic with Haptics
   const handleSOS = () => {
@@ -110,27 +149,25 @@ export default function Home() {
               </Text>
             )}
             <Text className="text-gray-300 font-mono text-sm">
-              {location ? `${location.coords.latitude.toFixed(4)}° N, ${location.coords.longitude.toFixed(4)}° W` : 'Acquiring...'}
+              {location ? `${Math.abs(location.coords.latitude).toFixed(4)}° ${location.coords.latitude >= 0 ? 'N' : 'S'}, ${Math.abs(location.coords.longitude).toFixed(4)}° ${location.coords.longitude >= 0 ? 'E' : 'W'}` : 'Acquiring...'}
             </Text>
           </View>
-          <View className="items-end">
-            <Text className="text-red-900 font-bold text-[10px] tracking-widest uppercase">Accuracy</Text>
-            <Text className="text-green-500 font-bold">±{location?.coords.accuracy?.toFixed(1) || '--'}m</Text>
+          <View className="items-end pl-2">
+            <Text className="text-red-900 font-bold text-[10px] tracking-widest uppercase pb-1">Accuracy</Text>
+            <Text className="text-green-500 font-bold mb-3">±{location?.coords.accuracy?.toFixed(1) || '--'}m</Text>
+            
+            <TouchableOpacity 
+              onPress={fetchAccurateLocation}
+              disabled={isFetchingAccurate}
+              className={`p-2 rounded-full border border-[#3d1414] flex-row items-center ${isFetchingAccurate ? 'bg-[#2d1212]/50' : 'bg-[#2d1212]'}`}
+            >
+              {isFetchingAccurate ? (
+                <ActivityIndicator size="small" color="#ef4444" />
+              ) : (
+                <LocateFixed size={18} color="#ef4444" />
+              )}
+            </TouchableOpacity>
           </View>
-        </View>
-
-        {/* Active Alert Card */}
-        <View className="bg-[#2b1606] border border-[#b45309]/30 rounded-3xl p-5 mb-6 shadow-sm shadow-orange-900">
-          <View className="flex-row justify-between mb-2">
-             <View className="flex-row items-center">
-                <AlertTriangle size={18} color="#f59e0b" />
-                <Text className="text-[#f59e0b] font-bold text-xs ml-2 tracking-widest uppercase">Active Alert</Text>
-             </View>
-             <Text className="text-[#f59e0b]/60 text-[10px]">Just now</Text>
-          </View>
-          <Text className="text-white font-semibold text-sm leading-5">
-            Offline Protocol Active: Internet signal lost. Hopeloop is now your primary communication link.
-          </Text>
         </View>
 
         {/* Action Grid */}
