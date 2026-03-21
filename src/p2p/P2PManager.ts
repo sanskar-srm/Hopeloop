@@ -1,11 +1,18 @@
 import { NativeEventEmitter, NativeModules, Platform } from 'react-native';
 import { ConnectionInfo, Peer } from './types';
 
-const { P2PModule } = NativeModules;
+const { P2PModule, ChatModule } = NativeModules;
 
 const p2pEventEmitter: { addListener: (...args: any[]) => { remove: () => void } } =
   P2PModule && typeof P2PModule === 'object'
     ? new NativeEventEmitter(P2PModule as any)
+    : ({
+      addListener: () => ({ remove: () => { } }),
+    } as any);
+
+const chatEventEmitter: { addListener: (...args: any[]) => { remove: () => void } } =
+  ChatModule && typeof ChatModule === 'object'
+    ? new NativeEventEmitter(ChatModule as any)
     : ({
       addListener: () => ({ remove: () => { } }),
     } as any);
@@ -70,11 +77,11 @@ class P2PManager {
 
   sendMessage(message: string) {
     if (Platform.OS !== 'android') return;
-    if (!P2PModule || typeof P2PModule.sendMessage !== 'function') {
-      console.warn('Native sendMessage not available.');
+    if (!ChatModule || typeof ChatModule.sendMessage !== 'function') {
+      console.warn('Native ChatModule.sendMessage not available.');
       return;
     }
-    P2PModule.sendMessage(message);
+    ChatModule.sendMessage(message);
   }
 
   disconnect() {
@@ -99,7 +106,14 @@ class P2PManager {
   }
 
   onMessageReceived(callback: (payload: { message: string }) => void) {
-    return p2pEventEmitter.addListener('onMessageReceived', callback);
+    return chatEventEmitter.addListener('MESSAGE_RECEIVED', (msg: any) => {
+      // The native module sends a string, JS expects { message: string }
+      if (typeof msg === 'string') {
+        callback({ message: msg });
+      } else {
+        callback(msg);
+      }
+    });
   }
 
   onWifiStateChanged(callback: (enabled: boolean) => void) {

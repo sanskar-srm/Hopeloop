@@ -503,7 +503,7 @@ export default function RadarScreen() {
         <View style={{ flex: 1 }}>
           {state === 'IDLE' || state === 'DISCONNECTED' ? (
             <TouchableOpacity
-              style={{ backgroundColor: '#14532d', borderWidth: 1, borderColor: '#16a34a', padding: 18, borderRadius: 14, alignItems: 'center' }}
+              style={{ backgroundColor: '#0f172a', borderWidth: 1, borderColor: '#334155', padding: 18, borderRadius: 14, alignItems: 'center' }}
               onPress={startDiscovery}
             >
               <Text style={{ color: 'white', fontWeight: '800', fontSize: 11, letterSpacing: 1 }}>Start Discovery</Text>
@@ -517,6 +517,47 @@ export default function RadarScreen() {
             </TouchableOpacity>
           )}
         </View>
+        {/* <View style={{ flex: 1 }}>
+          {!isAdvertising ? (
+            <TouchableOpacity
+              style={{ backgroundColor: '#14532d', borderWidth: 1, borderColor: '#16a34a', padding: 18, borderRadius: 14, alignItems: 'center' }}
+              onPress={startAdvertising}
+            >
+              <Text style={{ color: 'white', fontWeight: '800', fontSize: 11, letterSpacing: 1 }}>Make me Visible</Text>
+            </TouchableOpacity>
+          ) : (
+            <TouchableOpacity
+              style={{ backgroundColor: '#dc2626', padding: 18, borderRadius: 14, alignItems: 'center' }}
+              onPress={stopAdvertising}
+            >
+              <Text style={{ color: 'white', fontWeight: '800', fontSize: 11, letterSpacing: 1 }}>Hide Me</Text>
+            </TouchableOpacity>
+          )}
+        </View> */}
+
+        <View style={{ flex: 1 }}>
+          <TouchableOpacity
+            style={{
+              backgroundColor: '#14532d',
+              borderWidth: 1,
+              borderColor: '#16a34a',
+              padding: 18,
+              borderRadius: 14,
+              alignItems: 'center'
+            }}
+            onPress={() =>
+              Alert.alert(
+                "Notice",
+                "TURN ON YOUR BLUETOOTH AND WIFI TO MAKE YOURSELF VISIBLE"
+              )
+            }
+          >
+            <Text style={{ color: 'white', fontWeight: '800', fontSize: 11, letterSpacing: 1 }}>
+              Make me Visible
+            </Text>
+          </TouchableOpacity>
+        </View>
+
 
       </View>
 
