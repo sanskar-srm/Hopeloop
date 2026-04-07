@@ -46,16 +46,6 @@ class P2PModule(private val reactContext: ReactApplicationContext) :
     private val handler = Handler(Looper.getMainLooper())
     private var isScanning = false
 
-    private val requestPeersRunnable = object : Runnable {
-        @SuppressLint("MissingPermission")
-        override fun run() {
-            if (isScanning) {
-                requestPeers()
-                handler.postDelayed(this, 5000)
-            }
-        }
-    }
-
     init {
         reactContext.addActivityEventListener(this)
         
@@ -165,7 +155,7 @@ class P2PModule(private val reactContext: ReactApplicationContext) :
     }
 
     private fun hasPermissions(): Boolean {
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             ContextCompat.checkSelfPermission(reactContext, Manifest.permission.NEARBY_WIFI_DEVICES) == PackageManager.PERMISSION_GRANTED
         } else {
             ContextCompat.checkSelfPermission(reactContext, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
@@ -239,7 +229,7 @@ class P2PModule(private val reactContext: ReactApplicationContext) :
     @ReactMethod
     fun stopAdvertising() {
         isScanning = false
-        handler.removeCallbacks(requestPeersRunnable)
+        handler.removeCallbacks(discoveryRunnable)
         manager?.stopPeerDiscovery(channel, null)
         sendEvent("onAdvertisingStopped", null)
     }
@@ -261,32 +251,44 @@ class P2PModule(private val reactContext: ReactApplicationContext) :
         performDiscovery()
     }
 
+    private val discoveryRunnable = object : Runnable {
+        @SuppressLint("MissingPermission")
+        override fun run() {
+            if (!isScanning) return
+            
+            manager?.discoverPeers(channel, object : ActionListener {
+                override fun onSuccess() {
+                    Log.d("P2PModule", "Discovery Started (Loop)")
+                    
+                    // Request peers right after starting discovery
+                    handler.postDelayed({
+                        if (isScanning) requestPeers()
+                    }, 2000)
+                }
+
+                override fun onFailure(reasonCode: Int) {
+                    Log.e("P2PModule", "Discovery Failed (Loop): $reasonCode")
+                }
+            })
+            
+            // Continuous discovery loop - restart discovery every 10 seconds
+            // because Android stops it automatically
+            handler.postDelayed(this, 10000)
+        }
+    }
+
     @SuppressLint("MissingPermission")
     private fun performDiscovery() {
-        manager?.discoverPeers(channel, object : ActionListener {
-            override fun onSuccess() {
-                Log.d("P2PModule", "Discovery Started")
-                
-                // Force initial peer request after delay
-                handler.postDelayed({
-                    if (isScanning) requestPeers()
-                }, 3000)
-                
-                // Start periodic requests loop
-                handler.postDelayed(requestPeersRunnable, 5000)
-            }
-
-            override fun onFailure(reasonCode: Int) {
-                Log.e("P2PModule", "Discovery Failed: $reasonCode")
-            }
-        })
+        // Start the continuous discovery loop
+        handler.removeCallbacks(discoveryRunnable)
+        handler.post(discoveryRunnable)
     }
 
     @SuppressLint("MissingPermission")
     @ReactMethod
     fun stopP2P() {
         isScanning = false
-        handler.removeCallbacks(requestPeersRunnable)
+        handler.removeCallbacks(discoveryRunnable)
         handler.removeCallbacksAndMessages(null)
         manager?.stopPeerDiscovery(channel, object : ActionListener {
             override fun onSuccess() {
@@ -295,6 +297,25 @@ class P2PModule(private val reactContext: ReactApplicationContext) :
 
             override fun onFailure(reasonCode: Int) {
                 Log.d("P2PModule", "Stop discovery failed: $reasonCode")
+            }
+        })
+    }
+
+    @SuppressLint("MissingPermission")
+    @ReactMethod
+    fun stopP2PWithPromise(promise: Promise) {
+        isScanning = false
+        handler.removeCallbacks(discoveryRunnable)
+        handler.removeCallbacksAndMessages(null)
+        manager?.stopPeerDiscovery(channel, object : ActionListener {
+            override fun onSuccess() {
+                Log.d("P2PModule", "Discovery stopped")
+                promise.resolve("Discovery stopped successfully")
+            }
+
+            override fun onFailure(reasonCode: Int) {
+                Log.d("P2PModule", "Stop discovery failed: $reasonCode")
+                promise.reject("STOP_DISCOVERY_FAILED", "Failed stopping discovery. Reason: $reasonCode")
             }
         })
     }

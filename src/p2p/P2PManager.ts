@@ -135,6 +135,25 @@ class P2PManager {
   onDiscoveryStateChanged(callback: (started: boolean) => void) {
     return p2pEventEmitter.addListener('onDiscoveryStateChanged', callback);
   }
+
+  onError(callback: (message: string) => void) {
+    return p2pEventEmitter.addListener('ERROR', callback);
+  }
+
+  async startServer(): Promise<any> {
+    if (Platform.OS !== 'android') return;
+    return ChatModule.startServer();
+  }
+
+  async connectToHost(hostAddress: string): Promise<any> {
+    if (Platform.OS !== 'android') return;
+    return ChatModule.connectToHost(hostAddress);
+  }
+
+  async closeChatConnection(): Promise<any> {
+    if (Platform.OS !== 'android') return;
+    return ChatModule.closeConnection();
+  }
 }
 
 export default new P2PManager();

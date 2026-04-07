@@ -26,7 +26,10 @@ export const useP2P = (deviceName: string) => {
         ];
 
         candidates.forEach((key) => {
-          if (permMap[key]) permsToRequest.push(permMap[key]);
+          if (permMap[key]) {
+            if (key === 'NEARBY_WIFI_DEVICES' && Number(Platform.Version) < 33) return;
+            permsToRequest.push(permMap[key]);
+          }
         });
 
         if (permsToRequest.length === 0) return true;
@@ -90,8 +93,17 @@ export const useP2P = (deviceName: string) => {
       setConnectionInfo(info);
       if (info.connected) {
         setState('CONNECTED');
+        if (info.isGroupOwner) {
+          P2PManager.startServer()?.catch(console.error);
+        } else if (info.ownerAddress) {
+          // Delay briefly to allow GroupOwner's ServerSocket to spin up
+          setTimeout(() => {
+            P2PManager.connectToHost(info.ownerAddress)?.catch(console.error);
+          }, 1000);
+        }
       } else {
         setState('DISCONNECTED');
+        P2PManager.closeChatConnection()?.catch(console.error);
       }
     });
 
@@ -123,6 +135,18 @@ export const useP2P = (deviceName: string) => {
       }
     });
 
+    const errorSub = P2PManager.onError((msg) => {
+      console.error('P2P Native Error:', msg);
+      setState('ERROR');
+      if (msg === 'Permissions missing') {
+        Alert.alert('Permissions Required', 'Native permissions check failed.');
+      } else if (msg === 'Location services disabled') {
+        Alert.alert('Location Disabled', 'Please turn on Location Services to discover nearby devices via Wi-Fi Direct.');
+      } else if (msg === 'WiFi is OFF') {
+        Alert.alert('WiFi is OFF', 'Please turn on WiFi to map nearby devices.');
+      }
+    });
+
     return () => {
       bleSub.remove();
       wifiPeersSub.remove();
@@ -132,6 +156,7 @@ export const useP2P = (deviceName: string) => {
       adStopSub.remove();
       adFailSub.remove();
       discStateSub.remove();
+      errorSub.remove();
     };
   }, [state]);
 
