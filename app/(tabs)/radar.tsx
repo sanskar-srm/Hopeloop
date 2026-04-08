@@ -503,17 +503,17 @@ export default function RadarScreen() {
         <View style={{ flex: 1 }}>
           {state === 'IDLE' || state === 'DISCONNECTED' ? (
             <TouchableOpacity
-              style={{ backgroundColor: '#0f172a', borderWidth: 1, borderColor: '#334155', padding: 18, borderRadius: 14, alignItems: 'center' }}
+              style={{ backgroundColor: '#14532d', borderWidth: 1, borderColor: '#16a34a', padding: 18, borderRadius: 14, alignItems: 'center' }}
               onPress={startDiscovery}
             >
-              <Text style={{ color: 'white', fontWeight: '800', fontSize: 11, letterSpacing: 1 }}>Start Discovery</Text>
+              <Text style={{ color: 'white', fontWeight: '800', fontSize: 11, letterSpacing: 1 }}>Start Connection</Text>
             </TouchableOpacity>
           ) : (
             <TouchableOpacity
               style={{ backgroundColor: '#450a0a80', borderWidth: 1, borderColor: '#991b1b', padding: 18, borderRadius: 14, alignItems: 'center' }}
               onPress={stopDiscovery}
             >
-              <Text style={{ color: 'white', fontWeight: '800', fontSize: 11, letterSpacing: 1 }}>Stop Discovery</Text>
+              <Text style={{ color: 'white', fontWeight: '800', fontSize: 11, letterSpacing: 1 }}>Stop Connection</Text>
             </TouchableOpacity>
           )}
         </View>
@@ -535,38 +535,18 @@ export default function RadarScreen() {
           )}
         </View> */}
 
-        <View style={{ flex: 1 }}>
-          <TouchableOpacity
-            style={{
-              backgroundColor: '#14532d',
-              borderWidth: 1,
-              borderColor: '#16a34a',
-              padding: 18,
-              borderRadius: 14,
-              alignItems: 'center'
-            }}
-            onPress={() =>
-              Alert.alert(
-                "Notice",
-                "TURN ON YOUR BLUETOOTH AND WIFI TO MAKE YOURSELF VISIBLE"
-              )
-            }
-          >
-            <Text style={{ color: 'white', fontWeight: '800', fontSize: 11, letterSpacing: 1 }}>
-              Make me Visible
-            </Text>
-          </TouchableOpacity>
-        </View>
-
-
       </View>
 
       {/* RADAR */}
-      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', position: 'relative', overflow: 'hidden' }}>
-        {/* Pulse ring when advertising */}
-        <Animated.View
-          style={[pulseAnimationStyle, { position: 'absolute', width: 300, height: 300, borderRadius: 150, backgroundColor: '#dc262618', borderWidth: 1, borderColor: '#ef4444' }]}
-        />
+      <View
+        style={{
+          flex: 1,
+          alignItems: 'center',
+          justifyContent: 'center',
+          position: 'relative',
+          overflow: 'hidden'
+        }}>
+
 
         {/* Radar Rings */}
         {[400, 300, 200, 100].map((size, i) => (
@@ -596,8 +576,25 @@ export default function RadarScreen() {
         {/* Peer Nodes — deduplicated */}
         {uniquePeers.map((peer, index) => {
           const angle = (index * (360 / Math.max(uniquePeers.length, 1))) * (Math.PI / 180);
-          const top = 50 + Math.sin(angle) * 35;
-          const left = 50 + Math.cos(angle) * 35;
+
+          const baseRadius = 100;   // second inner circle
+          const variation = 25;     // how far from the line devices can move
+
+          const getStableOffset = (id: string) => {
+            let hash = 0;
+            for (let i = 0; i < id.length; i++) {
+              hash = id.charCodeAt(i) + ((hash << 5) - hash);
+            }
+            return (hash % variation) - variation / 2;
+          };
+
+          const radius = baseRadius + getStableOffset(peer.id);
+
+          const center = 150; // radar container center (since ~300 size)
+
+          const top = center + Math.sin(angle) * radius;
+          const left = center + Math.cos(angle) * radius;
+
 
           const hasUnread = messages.some((m) => m.sender === peer.name);
 
@@ -605,7 +602,15 @@ export default function RadarScreen() {
             <TouchableOpacity
               key={peer.id}
               onPress={() => handlePeerPress(peer)}
-              style={{ position: 'absolute', top: `${top}%`, left: `${left}%`, alignItems: 'center', zIndex: 20 }}
+              style={{
+                position: 'absolute',
+                top,
+                left,
+                transform: [{ translateX: -20 }, { translateY: -20 }],
+                alignItems: 'center',
+                zIndex: 20
+              }}
+
               disabled={state === 'CONNECTING'}
             >
               <View

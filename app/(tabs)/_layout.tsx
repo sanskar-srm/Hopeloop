@@ -35,15 +35,8 @@ export default function TabLayout() {
       <Tabs.Screen
         name="chat"
         options={{
-          title: 'Flash Chat',
+          title: 'AI Chat',
           tabBarIcon: ({ color }) => <SendToBack size={24} color={color} />,
-        }}
-      />
-      <Tabs.Screen
-        name="profile"
-        options={{
-          title: 'Profile',
-          tabBarIcon: ({ color }) => <User size={24} color={color} />,
         }}
       />
     </Tabs>
