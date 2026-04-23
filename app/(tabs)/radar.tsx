@@ -83,7 +83,7 @@ function IncomingAlertCard({
 
   return (
     <RNAnimated.View
-      style={{ transform: [{ translateY: slideY }], opacity, position: 'absolute', top: 0, left: 0, right: 0, zIndex: 999 }}
+      style={{ transform: [{ translateY: slideY }], opacity, position: 'absolute', top: 40, left: 0, right: 0, zIndex: 999 }}
     >
       <View
         style={{

@@ -1,17 +1,18 @@
+import { Audio } from 'expo-av';
 import * as Haptics from 'expo-haptics';
 import * as Location from 'expo-location';
 import { router } from 'expo-router';
-import { Map, Navigation, Radio, ShieldAlert, LocateFixed, ChevronDown, ChevronUp, Earth } from 'lucide-react-native';
-import { useEffect, useState, useCallback } from 'react';
+import { ChevronDown, ChevronUp, Earth, LocateFixed, MessageCircleDashed, Navigation, Radio, ShieldAlert } from 'lucide-react-native';
+import { useCallback, useEffect, useState } from 'react';
 import {
+  ActivityIndicator,
   Alert,
   Pressable,
+  RefreshControl,
   ScrollView,
   Text,
   TouchableOpacity,
   View,
-  ActivityIndicator,
-  RefreshControl,
 } from 'react-native';
 import Animated, {
   useAnimatedStyle,
@@ -57,6 +58,29 @@ interface WeatherAlert {
 // ─────────────────────────────────────────────────────────────────
 
 type Sev = 'red' | 'orange' | 'yellow' | 'blue' | 'cyan' | 'amber' | 'purple' | 'gray';
+
+let sirenSound: Audio.Sound | null = null;
+
+const playSiren = async () => {
+  try {
+    const { sound } = await Audio.Sound.createAsync(
+      require('../assets/sound/sos.mp3'), // adjust path if needed
+      { shouldPlay: true, isLooping: true } // loop for continuous siren
+    );
+    sirenSound = sound;
+  } catch (error) {
+    console.log('Error playing sound:', error);
+  }
+};
+
+const stopSiren = async () => {
+  if (sirenSound) {
+    await sirenSound.stopAsync();
+    await sirenSound.unloadAsync();
+    sirenSound = null;
+  }
+};
+
 
 const CARD_COLORS: Record<Sev, {
   card: string; border: string; bar: string;
@@ -185,12 +209,6 @@ async function fetchWeather(lat: number, lon: number) {
   return res.json();
 }
 
-// ─────────────────────────────────────────────────────────────────
-// WEATHER ALERT BUILDER
-// Derives structured alerts from raw Open-Meteo JSON
-// WMO codes: 95–99 = thunderstorm, 63–67/81–82 = heavy rain,
-// 61–62/80 = moderate rain
-// ─────────────────────────────────────────────────────────────────
 
 function buildWeatherAlerts(data: any, locationName: string): WeatherAlert[] {
   const alerts: WeatherAlert[] = [];
@@ -659,9 +677,8 @@ export default function Home() {
     }
   };
 
-  const handleSOS = () => {
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-    Alert.alert('EMERGENCY BROADCAST', 'Your SOS signal and GPS coordinates have been broadcasted to all nearby mesh nodes.');
+  const handleSOS = async () => {
+    await playSiren();
   };
 
   const onPressIn = () => {
@@ -736,11 +753,11 @@ export default function Home() {
         {/* ── Action Grid ── */}
         <View className="flex-row justify-between mb-4">
           <TouchableOpacity
-            onPress={() => Alert.alert('Offline Maps', 'Loading cached sector data...')}
+            onPress={() => router.push('/chat')}
             className="bg-[#1c1c1c] border border-white/5 w-[48%] py-8 rounded-3xl items-center justify-center active:bg-slate-800"
           >
-            <Map size={32} color="#ef4444" className="mb-3" />
-            <Text className="text-white font-bold text-[10px] tracking-widest uppercase">Offline Maps</Text>
+            <MessageCircleDashed size={32} color="#ef4444" className="mb-3" />
+            <Text className="text-white font-bold text-[10px] tracking-widest uppercase">AI Chat</Text>
           </TouchableOpacity>
           <TouchableOpacity className="bg-[#1c1c1c] border border-white/5 w-[48%] py-8 rounded-3xl items-center justify-center active:bg-slate-800">
             <ShieldAlert size={32} color="#ef4444" className="mb-3" />

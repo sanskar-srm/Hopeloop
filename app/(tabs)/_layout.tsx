@@ -1,8 +1,9 @@
 import { Tabs } from 'expo-router';
-import { Home, Calendar, Map, User, Bed, Hotel, Radar, SendToBack } from 'lucide-react-native';
-import { Platform } from 'react-native';
+import { Home, Radar, SendToBack } from 'lucide-react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 export default function TabLayout() {
+  const insets = useSafeAreaInsets();
   return (
     <Tabs
       screenOptions={{
@@ -10,8 +11,8 @@ export default function TabLayout() {
         tabBarActiveTintColor: '#AD0020',
         tabBarInactiveTintColor: '#64748b',
         tabBarStyle: {
-          height: Platform.OS === 'ios' ? 85 : 65,
-          paddingBottom: Platform.OS === 'ios' ? 30 : 10,
+          height: 60 + insets.bottom,
+          paddingBottom: insets.bottom,
           backgroundColor: '#1B0B0D',
           borderTopWidth: 1,
           borderColor: '#2B1D1E',
